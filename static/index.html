@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Document Assistant</title>
+  <style>
+    body { font-family: -apple-system, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; color: #222; }
+    h1 { font-size: 1.5rem; }
+    section { border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+    input[type=text] { width: 100%; padding: 8px; box-sizing: border-box; margin-bottom: 8px; }
+    button { padding: 8px 16px; cursor: pointer; }
+    .status { color: #666; margin-top: 8px; }
+    .error { color: #b00020; }
+    .source { background: #f6f6f6; border-radius: 6px; padding: 8px; margin-top: 8px; font-size: 0.9rem; }
+    .notice { background: #fff8e1; border: 1px solid #f0d58c; border-radius: 6px; padding: 8px 12px; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <h1>AI Document Assistant</h1>
+  <p class="notice">Demo app: uploads are temporary. Relevant passages from your PDF are sent to Google's Gemini API (free tier, where Google may use content to improve its products), so please don't upload private or sensitive documents.</p>
+
+  <section>
+    <h2>1. Upload a PDF</h2>
+    <input type="file" id="file" accept="application/pdf">
+    <button id="uploadBtn">Upload</button>
+    <div id="uploadStatus" class="status"></div>
+  </section>
+
+  <section>
+    <h2>2. Ask a question</h2>
+    <input type="text" id="question" placeholder="What is an abstract in a research report?">
+    <button id="askBtn">Ask</button>
+    <div id="askStatus" class="status"></div>
+    <div id="answer"></div>
+    <div id="sources"></div>
+  </section>
+
+  <script>
+    let documentId = null;
+
+    const uploadStatus = document.getElementById("uploadStatus");
+    const askStatus = document.getElementById("askStatus");
+
+    document.getElementById("uploadBtn").addEventListener("click", async () => {
+      const file = document.getElementById("file").files[0];
+      if (!file) { uploadStatus.textContent = "Choose a PDF first."; return; }
+
+      const formData = new FormData();
+      formData.append("file", file);
+      uploadStatus.className = "status";
+      uploadStatus.textContent = "Uploading...";
+
+      try {
+        const response = await fetch("/upload", { method: "POST", body: formData });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "Upload failed.");
+        documentId = data.document_id;
+        uploadStatus.textContent = `Ready: ${data.filename} (${data.page_count} pages, ${data.chunk_count} chunks)`;
+      } catch (error) {
+        uploadStatus.className = "status error";
+        uploadStatus.textContent = error.message;
+      }
+    });
+
+    document.getElementById("askBtn").addEventListener("click", async () => {
+      const question = document.getElementById("question").value.trim();
+      const answerBox = document.getElementById("answer");
+      const sourcesBox = document.getElementById("sources");
+      answerBox.textContent = "";
+      sourcesBox.textContent = "";
+
+      if (!documentId) { askStatus.textContent = "Upload a PDF first."; return; }
+      if (question.length < 5) { askStatus.textContent = "Please type a longer question."; return; }
+
+      askStatus.className = "status";
+      askStatus.textContent = "Searching...";
+
+      try {
+        const response = await fetch("/ask-document", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ document_id: documentId, question: question })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "Request failed.");
+
+        askStatus.textContent = data.is_mock ? "(Mock answer: no AI model used)" : "";
+        answerBox.textContent = data.answer;
+
+        data.sources.forEach((source) => {
+          const div = document.createElement("div");
+          div.className = "source";
+          div.textContent = `Page ${source.page}: ${source.preview}...`;
+          sourcesBox.appendChild(div);
+        });
+      } catch (error) {
+        askStatus.className = "status error";
+        askStatus.textContent = error.message;
+      }
+    });
+  </script>
+</body>

@@ -1,0 +1,12 @@
+data/
+.env
+venv/
+__pycache__/
+.DS_Store
+sample.pdf
+test_chunk.py
+test_extract.py
+try_gemini.py
+test_chunk.py
+test_extract.py
+try_gemini.py
