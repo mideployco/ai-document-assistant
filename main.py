@@ -10,6 +10,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from google import genai
 from pydantic import BaseModel, Field
 from pypdf import PdfReader
@@ -22,6 +23,9 @@ load_dotenv()
 
 # Create our application
 app = FastAPI()
+
+# Serve the CSS and JavaScript files in the "static" folder
+app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
 
 # Reject files bigger than 10 MB
 MAX_FILE_SIZE = 10 * 1024 * 1024
