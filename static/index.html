@@ -5,12 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AI Document Assistant</title>
   <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/theme.js"></script>
 </head>
 <body>
   <div class="app">
-    <aside class="sidebar">
+    <aside class="sidebar" id="sidebar">
       <div class="brand"><span class="logo">D</span><span>Document Assistant</span></div>
-      <button id="newDocBtn" class="btn primary" type="button">+ New document</button>
+
+      <div class="side-actions">
+        <button id="newDocBtn" class="btn primary" type="button">+ New document</button>
+        <button id="navToggle" class="btn ghost nav-toggle" type="button" aria-expanded="false">Library</button>
+      </div>
 
       <nav class="nav">
         <h3>Documents</h3>
@@ -19,7 +24,10 @@
         <ul id="chatList" class="list"><li class="empty">No conversations yet</li></ul>
       </nav>
 
-      <p class="notice">Demo app: uploads are temporary. Relevant passages from your PDF are sent to Google's Gemini API (free tier, where Google may use content to improve its products), so please don't upload private or sensitive documents.</p>
+      <div class="side-foot">
+        <button id="themeBtn" class="btn ghost" type="button">Dark mode</button>
+        <p class="notice">Demo app: uploads are temporary on the server. Relevant passages from your PDF are sent to Google's Gemini API (free tier, where Google may use content to improve its products), so please don't upload private or sensitive documents. Your PDFs and chats are also saved in this browser only. Use the × in the sidebar to remove them.</p>
+      </div>
     </aside>
 
     <main class="workspace">
