@@ -1,4 +1,5 @@
 import math
+import mimetypes
 import os
 import time
 from collections import Counter
@@ -22,6 +23,8 @@ from chunker import clean_text, chunk_text
 load_dotenv()
 
 # Create our application
+mimetypes.add_type("text/javascript", ".mjs")
+
 app = FastAPI()
 
 # Serve the CSS and JavaScript files in the "static" folder

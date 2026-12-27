@@ -136,3 +136,39 @@ body {
   .workspace { grid-template-columns: 1fr; }
   .panel { min-height: 420px; }
 }
+
+/* PDF viewer */
+.viewer-bar {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 10px; font-size: 0.9rem; color: var(--muted);
+}
+.viewer-bar .spacer { flex: 1; }
+.btn.small { padding: 4px 12px; border-radius: 8px; font-size: 1rem; line-height: 1.2; }
+.pdf-scroll {
+  height: min(62vh, 640px); overflow: auto;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+}
+.pdf-scroll canvas { display: block; margin: 0 auto; }
+.pdf-msg { padding: 24px; text-align: center; color: var(--muted); }
+.source { cursor: pointer; }
+
+/* Library and recent chats */
+.list li.item { display: flex; align-items: center; gap: 2px; padding: 0; }
+.item-main {
+  flex: 1; min-width: 0; text-align: left; background: none; border: 0;
+  color: #fff; padding: 8px 10px; border-radius: 8px; cursor: pointer; font: inherit;
+}
+.item-main:hover, .item.active .item-main { background: rgba(255, 255, 255, 0.12); }
+.item-name {
+  display: block; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; font-size: 0.9rem;
+}
+.item-sub {
+  display: block; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; font-size: 0.75rem; color: #9fb0d4;
+}
+.item-del {
+  background: none; border: 0; color: #9fb0d4; cursor: pointer;
+  font-size: 1.1rem; padding: 4px 8px; border-radius: 6px;
+}
+.item-del:hover { color: #fff; background: rgba(255, 255, 255, 0.12); }

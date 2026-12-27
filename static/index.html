@@ -37,7 +37,16 @@
           <div id="docCard" class="doc-card" hidden>
             <div class="doc-name" id="docName"></div>
             <div class="doc-meta" id="docMeta"></div>
-            <div class="preview-placeholder">PDF preview arrives in the next step</div>
+            <div class="viewer-bar">
+              <button id="prevPage" class="btn small" type="button" aria-label="Previous page">&lsaquo;</button>
+              <span id="pageLabel">Page 1 / 1</span>
+              <button id="nextPage" class="btn small" type="button" aria-label="Next page">&rsaquo;</button>
+              <span class="spacer"></span>
+              <button id="zoomOut" class="btn small" type="button" aria-label="Zoom out">&minus;</button>
+              <span id="zoomLabel">100%</span>
+              <button id="zoomIn" class="btn small" type="button" aria-label="Zoom in">+</button>
+            </div>
+            <div id="pdfScroll" class="pdf-scroll"><canvas id="pdfCanvas"></canvas></div>
           </div>
         </div>
       </section>
@@ -52,6 +61,7 @@
       </section>
     </main>
   </div>
+  <script type="module" src="/static/viewer.js"></script>
   <script src="/static/app.js"></script>
 </body>
 </html>
