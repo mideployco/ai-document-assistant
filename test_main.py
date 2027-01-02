@@ -189,7 +189,7 @@ def test_agent_stops_at_step_cap(monkeypatch):
     monkeypatch.setattr(main, "get_gemini_client", lambda: fake)
     r = client.post("/ask-agent", json={"document_id": "test-doc", "question": "What is an abstract?"})
     assert r.json()["is_mock"] is True
-    assert fake.calls <= agent.MAX_STEPS + 1
+    assert fake.calls <= agent.MAX_STEPS + 2
 
 
 def test_agent_rate_limit(monkeypatch):
@@ -212,3 +212,13 @@ def test_agent_sources_only_cited_pages(monkeypatch):
     monkeypatch.setattr(main, "get_gemini_client", lambda: fake)
     body = client.post("/ask-agent", json={"document_id": "test-doc", "question": "What is an abstract?"}).json()
     assert [s["page"] for s in body["sources"]] == [1]
+
+
+def test_agent_answers_when_cap_reached(monkeypatch):
+    use_fake_document(monkeypatch)
+    script = [NS(id=f"i{n}", steps=[_call("search_document", {"query": "abstract"})], output_text="")
+              for n in range(agent.MAX_STEPS + 1)]
+    script.append(NS(id="final", steps=[], output_text="An abstract is a summary [page 1]."))
+    monkeypatch.setattr(main, "get_gemini_client", lambda: FakeClient(script))
+    body = client.post("/ask-agent", json={"document_id": "test-doc", "question": "What is an abstract?"}).json()
+    assert body["is_mock"] is False and "abstract" in body["answer"]

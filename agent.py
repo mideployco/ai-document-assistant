@@ -120,11 +120,21 @@ def run_agent(client, model, document, question, search):
                 previous_interaction_id=interaction.id,
             )
         else:
-            # Step cap reached and the model still wants tools: force an answer
-            if any(s.type == "function_call" for s in interaction.steps):
-                return None
+            # Step cap reached and the model still wants tools: tell it to answer now
+            pending = [c for c in interaction.steps if c.type == "function_call"]
+            if pending:
+                stop = [{
+                    "type": "function_result", "name": c.name, "call_id": c.id,
+                    "result": [{"type": "text", "text":
+                                "Tool limit reached. Answer now using only what you already found."}],
+                } for c in pending]
+                interaction = client.interactions.create(
+                    model=model, system_instruction=AGENT_PROMPT,
+                    input=stop, previous_interaction_id=interaction.id,
+                )
         answer = interaction.output_text
         if not answer:
+            print("Agent error: the model returned no answer text")
             return None
         return {"answer": answer, "trace": trace,
                 "pages": sorted(set(pages))}
