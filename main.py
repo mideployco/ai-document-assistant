@@ -18,6 +18,7 @@ from pypdf import PdfReader
 from pypdf.errors import PdfReadError
 
 from chunker import clean_text, chunk_text
+import agent
 
 # Read GEMINI_API_KEY from the .env file (if there is one)
 load_dotenv()
@@ -323,6 +324,36 @@ def ask_document(data: SearchRequest, request: Request):
         "sources": sources,
         "is_mock": False
     }
+
+
+
+@app.post("/ask-agent")
+def ask_agent(data: SearchRequest, request: Request):
+    document = DOCUMENTS.get(data.document_id)
+    if document is None:
+        raise HTTPException(status_code=404, detail="Document not found. Upload it again.")
+    if not tokenize(data.question):
+        raise HTTPException(status_code=400, detail="Please ask a more specific question.")
+
+    visitor = request.client.host if request.client else "unknown"
+    if not agent.allow_agent_call(visitor):
+        raise HTTPException(status_code=429, detail="Agent limit reached. Please try again later.")
+
+    client = get_gemini_client()
+    result = None
+    if client is not None:
+        result = agent.run_agent(client, GEMINI_MODEL, document, data.question, find_chunks)
+    if result is None:
+        return {"question": data.question, "answer": "The agent is unavailable right now. Try the normal Ask mode.",
+                "steps": [], "sources": [], "is_agent": True, "is_mock": True}
+
+    by_page = {}
+    for c in document["chunks"]:
+        by_page.setdefault(c["page"], c["text"][:200])
+    sources = [{"page": p, "preview": by_page.get(p, "")} for p in result["pages"]]
+    return {"question": data.question, "answer": result["answer"],
+            "steps": result["trace"], "sources": sources,
+            "is_agent": True, "is_mock": False}
 
 
 @app.get("/app")

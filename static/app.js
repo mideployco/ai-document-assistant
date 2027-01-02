@@ -174,6 +174,21 @@ function renderMessage(msg) {
   }
   wrap.appendChild(bubble);
 
+  if (msg.steps && msg.steps.length > 0) {
+    const trace = document.createElement("details");
+    trace.className = "trace";
+    const title = document.createElement("summary");
+    title.textContent = `Agent used ${msg.steps.length} tool call${msg.steps.length > 1 ? "s" : ""}`;
+    trace.appendChild(title);
+    msg.steps.forEach((step) => {
+      const line = document.createElement("div");
+      const arg = step.input.query !== undefined ? `"${step.input.query}"` : `page ${step.input.number}`;
+      line.textContent = `${step.tool}(${arg})`;
+      trace.appendChild(line);
+    });
+    wrap.appendChild(trace);
+  }
+
   if (msg.sources && msg.sources.length > 0) {
     wrap.appendChild(buildSources(msg.sources));
   }
@@ -378,7 +393,9 @@ dropZone.addEventListener("drop", (event) => uploadFile(event.dataTransfer.files
 /* ---------- Ask ---------- */
 
 function postAsk(documentId, question) {
-  return fetch("/ask-document", {
+  const agentBox = document.getElementById("agentMode");
+  const url = agentBox && agentBox.checked ? "/ask-agent" : "/ask-document";
+  return fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ document_id: documentId, question: question }),
@@ -436,6 +453,7 @@ async function ask() {
       text: data.answer,
       sources: data.sources || [],
       mock: Boolean(data.is_mock),
+      steps: data.steps || [],
     };
     pending.replaceWith(renderMessage(answer));
 

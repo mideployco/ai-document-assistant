@@ -138,3 +138,65 @@ def test_rate_limit_blocks_extra_questions(monkeypatch):
 
     assert client.post("/ask-document", json=body).status_code == 200
     assert client.post("/ask-document", json=body).status_code == 429
+
+# --- Agent ---
+
+import agent
+from types import SimpleNamespace as NS
+
+
+class FakeClient:
+    """Pretends to be Gemini: first asks to search, then answers."""
+    def __init__(self, script):
+        self.script, self.calls = list(script), 0
+        self.interactions = self
+
+    def create(self, **kwargs):
+        self.calls += 1
+        return self.script.pop(0)
+
+
+def _call(name, args, cid="c1"):
+    return NS(type="function_call", name=name, arguments=args, id=cid)
+
+
+def test_agent_searches_then_answers(monkeypatch):
+    use_fake_document(monkeypatch)
+    fake = FakeClient([
+        NS(id="i1", steps=[_call("search_document", {"query": "abstract"})], output_text=""),
+        NS(id="i2", steps=[], output_text="An abstract is a short summary [page 1]."),
+    ])
+    monkeypatch.setattr(main, "get_gemini_client", lambda: fake)
+    r = client.post("/ask-agent", json={"document_id": "test-doc", "question": "What is an abstract?"})
+    body = r.json()
+    assert r.status_code == 200 and not body["is_mock"]
+    assert body["steps"][0]["tool"] == "search_document"
+    assert body["sources"][0]["page"] == 1
+
+
+def test_agent_read_page_tool():
+    text, pages = agent.run_tool(FAKE_DOC, "read_page", {"number": 2}, main.find_chunks)
+    assert pages == [2] and "methodology" in text
+    assert agent.run_tool(FAKE_DOC, "read_page", {"number": 99}, main.find_chunks)[1] == []
+    assert "unknown" in agent.run_tool(FAKE_DOC, "delete_all", {}, main.find_chunks)[0]
+
+
+def test_agent_stops_at_step_cap(monkeypatch):
+    use_fake_document(monkeypatch)
+    looping = [NS(id=f"i{n}", steps=[_call("search_document", {"query": "abstract"})], output_text="")
+               for n in range(20)]
+    fake = FakeClient(looping)
+    monkeypatch.setattr(main, "get_gemini_client", lambda: fake)
+    r = client.post("/ask-agent", json={"document_id": "test-doc", "question": "What is an abstract?"})
+    assert r.json()["is_mock"] is True
+    assert fake.calls <= agent.MAX_STEPS + 1
+
+
+def test_agent_rate_limit(monkeypatch):
+    use_fake_document(monkeypatch)
+    monkeypatch.setattr(main, "get_gemini_client", lambda: None)
+    monkeypatch.setattr(agent, "_agent_ip_hits", {})
+    monkeypatch.setattr(agent, "_agent_global_hits", [])
+    codes = [client.post("/ask-agent", json={"document_id": "test-doc", "question": "What is an abstract?"}).status_code
+             for _ in range(agent.AGENT_LIMIT_PER_IP + 1)]
+    assert codes[-1] == 429
