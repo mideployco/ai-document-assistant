@@ -350,7 +350,12 @@ def ask_agent(data: SearchRequest, request: Request):
     by_page = {}
     for c in document["chunks"]:
         by_page.setdefault(c["page"], c["text"][:200])
-    sources = [{"page": p, "preview": by_page.get(p, "")} for p in result["pages"]]
+    # Show only the pages the answer actually cites (fall back to all pages touched)
+    cited = {int(n) for n in re.findall(r"\[page (\d+)\]", result["answer"])}
+    shown = [p for p in result["pages"] if p in cited] or result["pages"]
+    if "could not find" in result["answer"].lower() and not cited:
+        shown = []
+    sources = [{"page": p, "preview": by_page.get(p, "")} for p in shown]
     return {"question": data.question, "answer": result["answer"],
             "steps": result["trace"], "sources": sources,
             "is_agent": True, "is_mock": False}

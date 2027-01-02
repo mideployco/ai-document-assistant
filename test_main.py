@@ -200,3 +200,15 @@ def test_agent_rate_limit(monkeypatch):
     codes = [client.post("/ask-agent", json={"document_id": "test-doc", "question": "What is an abstract?"}).status_code
              for _ in range(agent.AGENT_LIMIT_PER_IP + 1)]
     assert codes[-1] == 429
+
+
+def test_agent_sources_only_cited_pages(monkeypatch):
+    use_fake_document(monkeypatch)
+    fake = FakeClient([
+        NS(id="i1", steps=[_call("search_document", {"query": "abstract"}),
+                           _call("read_page", {"number": 3}, "c2")], output_text=""),
+        NS(id="i2", steps=[], output_text="An abstract is a short summary [page 1]."),
+    ])
+    monkeypatch.setattr(main, "get_gemini_client", lambda: fake)
+    body = client.post("/ask-agent", json={"document_id": "test-doc", "question": "What is an abstract?"}).json()
+    assert [s["page"] for s in body["sources"]] == [1]
